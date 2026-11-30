@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gordex Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#painel"><img src="logo.png" alt="Gordex"><span><b>Gordex Studio</b><small id="acad">CT Gordex</small></span></a>
+    <nav class="nav" id="nav">
+      <a href="#painel" data-r="painel">Painel</a>
+      <a href="#alunos" data-r="alunos">Alunos</a>
+      <a href="#revisar" data-r="revisar">Revisar</a>
+      <a href="#pendencias" data-r="pendencias">Pendências</a>
+      <a href="#pagamentos" data-r="pagamentos">Pagamentos</a>
+      <a href="#checkin" data-r="checkin">Check-in</a>
+      <a href="#personal" data-r="personal">Personal</a>
+      <a href="#financeiro" data-r="financeiro">Financeiro</a>
+      <a href="#despesas" data-r="despesas">Despesas</a>
+      <a href="#produtos" data-r="produtos">Produtos</a>
+      <a href="#config" data-r="config">Configurações</a>
+    </nav>
+    <span class="dbchip" id="dbchip">conectando…</span>
+  </div>
+</header>
+<main id="main"></main>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="core.js"></script>
+<script src="alunos.js"></script>
+<script src="operacao.js"></script>
+<script src="gestao.js"></script>
+<script src="dbsupa.js"></script>
+<script>start();</script>
+</body>
+</html>
