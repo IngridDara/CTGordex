@@ -132,7 +132,7 @@ function abrirCobranca(mk, key) {
   const valor = h('input', { type: 'number', step: '0.01', min: '0', value: it0.valor });
   const cSel = sel(CONDS, condDe(a)), cPct = h('input', { type: 'number', min: '0', max: '100', step: '0.5', value: a.descontoPct || '' }), cMot = h('input', { type: 'text', value: a.motivoCondicao || '', placeholder: 'Ex.: bolsa por indicação, parente de aluno, desemprego' });
   const grava = (mud, msg) => { const n = Object.assign(itemSemKey(it0), mud); aplicaTaxa(n, n.status === 'pago', n.valorPago != null ? n.valorPago : n.valor); return act(putItem('pagamentos', mk, key, n), msg); };
-  const infoPag = a.pagadorNome ? h('div', { class: 'note' }, 'Responsável pelo pagamento: ' + a.pagadorNome + (a.pagadorContato ? ' · ' + a.pagadorContato : '')) : null;
+  const infoPag = a.pagadorNome ? h('div', { class: 'note' }, 'Responsável pelo pagamento: ' + a.pagadorNome + (a.pagadorParentesco ? ' (' + a.pagadorParentesco + ')' : '') + (a.pagadorContato ? ' · ' + a.pagadorContato : '')) : null;
   const body = h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
     h('div', null, pagPill(pagStatus(it0)), ' ', h('span', { class: 'note' }, (it0.descricao || 'Mensalidade') + ' · ' + monthLabel(mk))),
     infoPag, a.celular ? h('div', { class: 'note' }, 'Celular: ' + fone(a.celular)) : null,
