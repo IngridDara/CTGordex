@@ -215,6 +215,15 @@ function comissoesMes(k) {
   for (const prof of Object.keys(pct)) { if (!(+pct[prof] > 0)) continue; const f = ((S.fixas || {})[k] || {})['comissao-' + prof]; if (f && f.pago) { const v = +(f.valorPago != null ? f.valorPago : 0) || 0; pagoF[prof] = v; if (v > (prevOut[prof] || 0)) prevOut[prof] = v; } }
   return { valores: out, base, previsto: prevOut, pagoFixas: pagoF, total: Object.values(out).reduce((s, x) => s + x, 0), totalPrevisto: Object.values(prevOut).reduce((s, x) => s + x, 0) };
 }
+function somaDias(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+const formaCartao = f => /cart|link|cr[eé]dito|d[eé]bito/i.test(f || '');
+function aCair() {
+  const r = [];
+  for (const mk in S.pagamentos) for (const [key, it] of Object.entries(S.pagamentos[mk])) {
+    if (it.status === 'pago' && it.caiEm && !it.liberado) r.push({ mk, key, it, caiEm: it.caiEm, liquido: Math.round(((+it.valorPago || 0) - (+it.taxaValor || 0)) * 100) / 100 });
+  }
+  return r.sort((a, b) => a.caiEm.localeCompare(b.caiEm));
+}
 function receitaPag(k) {
   let t = 0;
   for (const mk in S.pagamentos) for (const it of Object.values(S.pagamentos[mk])) if (it.status === 'pago' && (it.pagoEm || '').slice(0, 7) === k) t += +(it.valorPago != null ? it.valorPago : it.valor) || 0;

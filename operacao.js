@@ -4,7 +4,7 @@ const itemSemKey = it => { const o = Object.assign({}, it); delete o.key; delete
 const setPag = (mk, it, mud) => { const n = Object.assign(itemSemKey(it), mud); aplicaTaxa(n, n.status === 'pago', n.valorPago != null ? n.valorPago : n.valor); return act(putItem('pagamentos', mk, it.key, n)); };
 function mudarSituacao(mk, it, a, v) {
   if (v === 'pago') return setPag(mk, it, { status: 'pago', pagoEm: it.pagoEm || todayISO(), valorPago: it.valorPago != null ? it.valorPago : it.valor, forma: it.forma || (a.formasPagamento || [])[0] || 'Pix' });
-  if (v === 'aberto') return setPag(mk, it, { status: 'pendente', pagoEm: null, valorPago: null, forma: null });
+  if (v === 'aberto') return setPag(mk, it, { status: 'pendente', pagoEm: null, valorPago: null, forma: null, caiEm: null, liberado: null });
   if (v === 'isento') return setPag(mk, it, { status: 'isento', pagoEm: null, valorPago: null, forma: null });
   confirmBox('Cancelar esta cobrança?', 'Cancelar cobrança', () => setPag(mk, it, { status: 'cancelado' }));
   scheduleUpdate();
@@ -131,6 +131,12 @@ function abrirCobranca(mk, key) {
   const venc = h('input', { type: 'date', value: it0.vencimento || '' });
   const valor = h('input', { type: 'number', step: '0.01', min: '0', value: it0.valor });
   const cSel = sel(CONDS, condDe(a)), cPct = h('input', { type: 'number', min: '0', max: '100', step: '0.5', value: a.descontoPct || '' }), cMot = h('input', { type: 'text', value: a.motivoCondicao || '', placeholder: 'Ex.: bolsa por indicação, parente de aluno, desemprego' });
+  const caiEm = h('input', { type: 'date', value: it0.caiEm || '' });
+  const lib = h('input', { type: 'checkbox' }); lib.checked = !!it0.liberado;
+  const libLbl = h('label', { class: 'note', style: 'display:flex;gap:6px;align-items:center' }, lib, 'Já caiu na conta');
+  const sugere = () => { if (!caiEm.value && formaCartao(forma.value) && pagoEm.value) caiEm.value = somaDias(pagoEm.value, 14); };
+  forma.addEventListener('change', sugere); pagoEm.addEventListener('change', () => { if (!it0.caiEm) sugere(); });
+  const cx = () => ({ caiEm: caiEm.value || null, liberado: caiEm.value ? (lib.checked || null) : null });
   const grava = (mud, msg) => { const n = Object.assign(itemSemKey(it0), mud); aplicaTaxa(n, n.status === 'pago', n.valorPago != null ? n.valorPago : n.valor); return act(putItem('pagamentos', mk, key, n), msg); };
   const infoPag = a.pagadorNome ? h('div', { class: 'note' }, 'Responsável pelo pagamento: ' + a.pagadorNome + (a.pagadorParentesco ? ' (' + a.pagadorParentesco + ')' : '') + (a.pagadorContato ? ' · ' + a.pagadorContato : '')) : null;
   const body = h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
@@ -141,15 +147,15 @@ function abrirCobranca(mk, key) {
       h('div', { class: 'grid2' }, fld('Condição', cSel), fld('Desconto (%)', cPct), fld('Motivo', cMot, 'wide')),
       h('div', null, h('button', { class: 'btn', onclick: async () => { const aa = Object.assign({}, a, { condicao: cSel.value, bolsista: cSel.value === 'bolsista' || undefined, descontoPct: cSel.value === 'desconto' ? num(cPct.value) : null, motivoCondicao: cMot.value.trim() || null }); if (cSel.value === 'desconto' && !(aa.descontoPct > 0)) { toast('Informe o percentual de desconto.', 'bad'); return; } const r = await act(patch('alunos', a.id, { condicao: aa.condicao, bolsista: aa.bolsista || null, descontoPct: aa.descontoPct, motivoCondicao: aa.motivoCondicao }), 'Condição salva'); if (r !== false) { await sincronizaCobranca(aa); } } }, 'Aplicar à cobrança do mês e aos próximos meses'))),
     h('fieldset', null, h('legend', null, 'Registrar pagamento'),
-      h('div', { class: 'grid2' }, fld('Pago em', pagoEm), fld('Valor recebido (R$)', valorPago), fld('Forma', forma), fld('Quem pagou', quem), fld('Nº da transação (maquininha ou Pix)', trans, 'wide'), fld('Observação', obs, 'wide'))));
+      h('div', { class: 'grid2' }, fld('Pago em', pagoEm), fld('Valor recebido (R$)', valorPago), fld('Forma', forma), fld('Quem pagou', quem), fld('Nº da transação (maquininha ou Pix)', trans, 'wide'), fld('Previsão de entrada na conta (cartão/link)', caiEm), h('div', { style: 'align-self:end' }, libLbl), fld('Observação', obs, 'wide'))));
   const actions = [{ label: 'Fechar' },
     { label: 'Cancelar cobrança', cls: 'danger', fn: () => grava({ status: 'cancelado' }, 'Cobrança cancelada') },
     { label: 'Isentar', fn: () => grava({ status: 'isento', obs: obs.value.trim() || null }, 'Cobrança isenta') }];
   if (it0.status === 'pago') actions.push({ label: 'Reabrir', fn: () => grava({ status: 'pendente', pagoEm: null, valorPago: null, forma: null }, 'Pagamento reaberto') });
-  actions.push({ label: 'Salvar dados', fn: () => { if (it0.status === 'pago') return grava({ valor: num(valor.value), vencimento: venc.value, pagoEm: pagoEm.value, valorPago: num(valorPago.value), forma: forma.value, pagador: quem.value.trim() || null, transacao: trans.value.trim() || null, obs: obs.value.trim() || null }, 'Salvo'); return grava({ valor: num(valor.value), vencimento: venc.value, obs: obs.value.trim() || null }, 'Salvo'); } });
+  actions.push({ label: 'Salvar dados', fn: () => { if (it0.status === 'pago') return grava(Object.assign({ valor: num(valor.value), vencimento: venc.value, pagoEm: pagoEm.value, valorPago: num(valorPago.value), forma: forma.value, pagador: quem.value.trim() || null, transacao: trans.value.trim() || null, obs: obs.value.trim() || null }, cx()), 'Salvo'); return grava({ valor: num(valor.value), vencimento: venc.value, obs: obs.value.trim() || null }, 'Salvo'); } });
   actions.push({ label: 'Registrar pagamento', cls: 'pri', fn: () => {
     if (!pagoEm.value || num(valorPago.value) <= 0) { toast('Informe a data e o valor recebido.', 'bad'); return false; }
-    return grava({ status: 'pago', valor: num(valor.value), vencimento: venc.value, pagoEm: pagoEm.value, valorPago: num(valorPago.value), forma: forma.value, pagador: quem.value.trim() || null, transacao: trans.value.trim() || null, obs: obs.value.trim() || null }, 'Pagamento registrado');
+    sugere(); return grava(Object.assign({ status: 'pago', valor: num(valor.value), vencimento: venc.value, pagoEm: pagoEm.value, valorPago: num(valorPago.value), forma: forma.value, pagador: quem.value.trim() || null, transacao: trans.value.trim() || null, obs: obs.value.trim() || null }, cx()), 'Pagamento registrado');
   } });
   openModal(a.nome || 'Cobrança', body, { actions });
 }
