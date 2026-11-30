@@ -87,10 +87,13 @@ revoke execute on function public.merge_doc(text, text, jsonb) from anon;
 -- atualização em tempo real
 alter publication supabase_realtime add table public.docs;
 
--- QUEM PODE ENTRAR (troque pelos e-mails reais antes de rodar, ou rode depois só estas linhas):
--- insert into public.perfis (email, papel) values
---   ('ADMIN1@exemplo.com', 'admin'),
---   ('ADMIN2@exemplo.com', 'admin'),
---   ('ADMIN3@exemplo.com', 'admin'),
---   ('RECEPCAO@exemplo.com', 'recepcao')
+-- QUEM PODE ENTRAR
+insert into public.perfis (email, papel) values
+  ('ingriddaralima@gmail.com', 'admin'),
+  ('ctgordex@gmail.com', 'admin'),
+  ('gordex.studio@gmail.com', 'admin')
+on conflict (email) do update set papel = excluded.papel;
+
+-- Para a recepção (quando tiver o e-mail), rode depois:
+-- insert into public.perfis (email, papel) values ('EMAIL_DA_RECEPCAO', 'recepcao')
 -- on conflict (email) do update set papel = excluded.papel;
