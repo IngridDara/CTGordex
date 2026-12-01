@@ -314,6 +314,11 @@ VIEWS.config = function (root) {
       h('div', { class: 'note' }, 'Taxas do Mercado Pago já carregadas. Ao registrar um pagamento, o sistema calcula a taxa e o valor líquido que entra no caixa. Pagamentos já registrados mantêm a taxa da época. Tap não está na lista (taxa não informada).'),
       h('div', { class: 'grid2' }, taxIn.map(([f, el]) => fld(f + ' (%)', el)).concat([fld('Link: boleto — taxa fixa (R$)', fxIn)])),
       h('div', null, h('button', { class: 'btn', onclick: () => { const t = {}; taxIn.forEach(([f, el]) => { if (el.value !== '') t[f] = num(el.value); }); return act(put('config', 'geral', Object.assign({}, c, { taxas: t, taxasFixas: { 'Link: boleto': num(fxIn.value) } })), 'Taxas salvas'); } }, 'Salvar taxas'))));
+    const pixIn = h('input', { type: 'text', value: c.pixChave || '', placeholder: 'Chave Pix que aparece na mensagem (CNPJ, e-mail, celular...)' });
+    box.append(h('div', { class: 'card' }, h('h2', null, 'Cobrança por WhatsApp'),
+      h('div', { class: 'note' }, 'Na lista de Pagamentos, o botão "Cobrar no WhatsApp" abre a conversa com a mensagem pronta; é só apertar enviar. Usa o telefone de quem paga, ou do aluno.'),
+      h('div', { class: 'grid2' }, fld('Chave Pix na mensagem (opcional)', pixIn, 'wide')),
+      h('div', null, h('button', { class: 'btn', onclick: () => act(put('config', 'geral', Object.assign({}, c, { pixChave: pixIn.value.trim() })), 'Salvo') }, 'Salvar'))));
     // professores
     const profIn = h('input', { type: 'text', value: c.professores.join(', ') });
     box.append(h('div', { class: 'card' }, h('h2', null, 'Professores'), h('div', { class: 'grid2' }, fld('Nomes (separados por vírgula)', profIn, 'wide')),

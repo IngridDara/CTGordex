@@ -51,7 +51,7 @@ VIEWS.pagamentos = function (root) {
           h('td', { class: 'mut' }, i.descricao || (M.plano[a.planoId] || {}).nome || 'Mensalidade', cd ? h('div', null, pill(cd === 'desconto' ? 'Desconto ' + (i.descontoPct || 0) + '%' : cd === 'bolsista' ? 'Bolsista' : 'Isento', cd === 'desconto' ? 'warn' : 'mut'), i.motivo ? h('span', { class: 'note' }, ' ' + i.motivo) : null) : null),
           h('td', null, fmtDate(i.vencimento)), h('td', { class: 'r' }, brl(i.valor), i.valorBase && i.valorBase !== i.valor && i.status !== 'isento' ? h('div', { class: 'note' }, 'de ' + brl(i.valorBase)) : null),
           h('td', null, sSel), h('td', null, fSel, i.status === 'pago' && i.taxaValor ? h('div', { class: 'note' }, 'taxa ' + brl(i.taxaValor) + ' · líquido ' + brl((+(i.valorPago != null ? i.valorPago : i.valor) || 0) - i.taxaValor)) : null), h('td', null, dIn),
-          h('td', null, h('button', { class: 'btn ghost sm', onclick: () => abrirCobranca(mes, i.key) }, 'Detalhes')));
+          h('td', null, (st === 'atrasado' || st === 'pendente') ? (() => { const lk = linkCobranca(a, i, mes); return lk ? h('a', { class: 'btn sm', href: lk, target: '_blank', rel: 'noopener', title: 'Abre o WhatsApp com a mensagem pronta' }, 'Cobrar no WhatsApp') : h('span', { class: 'note' }, 'sem celular'); })() : null, ' ', h('button', { class: 'btn ghost sm', onclick: () => abrirCobranca(mes, i.key) }, 'Detalhes')));
       }))));
   }
   return render;

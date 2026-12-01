@@ -164,6 +164,37 @@ const pagItens = k => pagItensTodos(k).filter(i => pagStatus(i) !== 'inativo');
 /* Alunos ativos com mensalidade em aberto (atrasada ou do mês corrente em diante já vencida/pendente) */
 function devedores() { const s = new Set(); for (const mk in S.pagamentos) for (const it of Object.values(S.pagamentos[mk])) if ((it.tipo || 'mensalidade') === 'mensalidade' && ['pendente', 'atrasado'].includes(pagStatus(it)) && (pagStatus(it) === 'atrasado' || mk <= curMonth())) s.add(it.alunoId); return s; }
 const pagItensInativos = k => pagItensTodos(k).filter(i => pagStatus(i) === 'inativo');
+/* ===== Cobrança por WhatsApp (link wa.me com mensagem pronta) ===== */
+function telWhats(a) {
+  for (const s of [a.pagadorContato, a.celular, a.responsavel]) {
+    const all = String(s || '').replace(/\D/g, '');
+    if ((all.length === 12 || all.length === 13) && all.startsWith('55')) return all;
+    const m = String(s || '').match(/\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/);
+    if (!m) continue;
+    let d = m[0].replace(/\D/g, '');
+    if (d.length === 10 || d.length === 11) return '55' + d;
+  }
+  const d = String(a.celular || '').replace(/\D/g, '');
+  if (d.length >= 12 && d.startsWith('55')) return d;
+  return null;
+}
+function msgCobranca(a, it, mk) {
+  const pn = (x) => String(x || '').trim().split(/\s+/)[0];
+  const quemPaga = a.pagadorNome || '';
+  const saud = quemPaga ? pn(quemPaga) : pn(a.nome);
+  const ref = quemPaga ? ' do(a) ' + pn(a.nome) : '';
+  const venc = it.vencimento ? fmtDate(it.vencimento) : '';
+  const atras = (it.vencimento || '9999') < todayISO();
+  const pix = (cfg().pixChave || '').trim();
+  return 'Oi, ' + saud + '! Tudo bem? Aqui é do CT Gordex 🥊\n\n' +
+    'Identificamos a mensalidade' + ref + ' de ' + monthLabel(mk) + ' (' + brl(it.valor) + ') ' + (atras ? 'em aberto, com vencimento em ' : 'com vencimento em ') + venc + '.' +
+    (pix ? '\n\nPix: ' + pix : '') +
+    '\n\nSe já pagou, é só desconsiderar e me enviar o comprovante. Obrigado!';
+}
+function linkCobranca(a, it, mk) {
+  const t = telWhats(a); if (!t) return null;
+  return 'https://wa.me/' + t + '?text=' + encodeURIComponent(msgCobranca(a, it, mk));
+}
 function pagStatus(it) {
   if (it.status !== 'pago' && it.status !== 'cancelado' && it.status !== 'isento' && naoCobra(it.alunoId)) return 'inativo';
   if (it.status === 'pago' || it.status === 'cancelado' || it.status === 'isento') return it.status;
