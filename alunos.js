@@ -121,7 +121,7 @@ VIEWS.painel = function (root) {
     if (hoje.length) cardHoje.append(h('div', { class: 'list' }, hoje.slice(0, 6).map(p => h('div', { class: 'it' }, h('span', null, (M.aluno[p.alunoId] || {}).nome || p.alunoId), h('span', { class: 'note' }, (p.hora || '') + ' · ' + (p.turmaId === 'personal' ? 'Personal' : turmaNome(M.turma[p.turmaId])))))), h('div', { class: 'note' }, hoje.length + ' presença(s) hoje'));
     else cardHoje.append(h('div', { class: 'empty' }, 'Nenhuma presença registrada hoje.'));
     const cardAniv = h('div', { class: 'card' }, h('h2', null, 'Aniversariantes de ' + MESES[+curMonth().slice(5, 7) - 1], h('a', { href: '#alunos', class: 'note' }, 'ver alunos')));
-    if (aniv.length) cardAniv.append(h('div', { class: 'list' }, aniv.slice(0, 12).map(x => h('div', { class: 'it' }, h('span', null, anivDM(x) + ' · ' + x.nome), zapLink(x, 'parabenizar')))), aniv.length > 12 ? h('div', { class: 'note' }, '+ ' + (aniv.length - 12) + ' outros') : '');
+    if (aniv.length) cardAniv.append(h('div', { class: 'list' }, aniv.slice(0, 12).map(x => h('div', { class: 'it' }, h('span', null, anivDM(x) + ' · ' + x.nome, x.nascimento.slice(5, 10) === t.slice(5, 10) ? h('span', null, ' ', pill('hoje! 🎂', 'warn')) : null), (() => { const lk = linkParabens(x); return lk ? h('a', { class: 'btn sm', href: lk, target: '_blank', rel: 'noopener' }, 'Dar parabéns') : h('span', { class: 'note' }, 'sem celular'); })()))), aniv.length > 12 ? h('div', { class: 'note' }, '+ ' + (aniv.length - 12) + ' outros') : '');
     else cardAniv.append(h('div', { class: 'empty' }, 'Nenhum aniversariante neste mês.'));
     box.append(cardLemb, h('div', { class: 'cols' }, cardAl, cardHoje, cardAniv));
   };
@@ -415,9 +415,9 @@ VIEWS.revisar = function (root) {
       falta.push({ a, it, st: it ? (pagStatus(it) === 'atrasado' ? 'Atrasado' : 'A receber') : 'Sem cobrança no mês' });
     });
     box.append(sec('1. Quem ainda não pagou em ' + monthLabel(mes), pagos + ' ativos pagaram · ' + isentos + ' isentos/bolsistas/permuta · alunos pausados, inativos e pré-cadastros não entram aqui. Clique na linha para abrir a cobrança e registrar o pagamento.',
-      tabela(['Aluno', 'Plano', 'Valor', 'Vencimento', 'Situação', 'Professor'], falta.map(({ a, it, st }) => ({
+      tabela(['Aluno', 'Plano', 'Valor', 'Vencimento', 'Situação', 'Professor', ''], falta.map(({ a, it, st }) => ({
         fn: () => (it ? abrirCobranca(mes, it.key) : abrirAluno(a.id)),
-        cells: [a.nome, (M.plano[a.planoId] || {}).nome || '— sem plano', brl(it ? it.valor : valorMensal(a)), it && it.vencimento ? fmtDate(it.vencimento) : '—', pill(st, st === 'Atrasado' ? 'bad' : st === 'A receber' ? 'warn' : 'red'), nomeProf(a)] }))), falta.length));
+        cells: [a.nome, (M.plano[a.planoId] || {}).nome || '— sem plano', brl(it ? it.valor : valorMensal(a)), it && it.vencimento ? fmtDate(it.vencimento) : '—', pill(st, st === 'Atrasado' ? 'bad' : st === 'A receber' ? 'warn' : 'red'), nomeProf(a), (it && (st === 'Atrasado' || st === 'A receber')) ? (() => { const lk = linkCobranca(a, it, mes); return lk ? h('a', { class: 'btn sm', href: lk, target: '_blank', rel: 'noopener', onclick: e => e.stopPropagation() }, 'Cobrar no WhatsApp') : h('span', { class: 'note' }, 'sem celular'); })() : ''] }))), falta.length));
     const pre = S.alunos.filter(a => a.status === 'pre-cadastro').sort((x, y) => (x.nome || '').localeCompare(y.nome || '', 'pt'));
     box.append(sec('2. Pré-cadastros para identificar', 'Pessoas que pagaram mas não achei no cadastro (ou só tinham o primeiro nome). Abra, corrija o nome e a situação.',
       tabela(['Nome', 'Pagou no mês', 'Observação'], pre.map(a => { const its = pagItensTodos(mes).filter(i => i.alunoId === a.id && i.status === 'pago'); return { fn: () => abrirAluno(a.id), cells: [a.nome, its.length ? its.map(i => brl(i.valorPago != null ? i.valorPago : i.valor) + (i.pagoEm ? ' em ' + fmtDate(i.pagoEm) : '')).join(' + ') : '—', a.observacoes || a.obs || ''] }; })), pre.length));

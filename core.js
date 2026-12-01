@@ -165,8 +165,8 @@ const pagItens = k => pagItensTodos(k).filter(i => pagStatus(i) !== 'inativo');
 function devedores() { const s = new Set(); for (const mk in S.pagamentos) for (const it of Object.values(S.pagamentos[mk])) if ((it.tipo || 'mensalidade') === 'mensalidade' && ['pendente', 'atrasado'].includes(pagStatus(it)) && (pagStatus(it) === 'atrasado' || mk <= curMonth())) s.add(it.alunoId); return s; }
 const pagItensInativos = k => pagItensTodos(k).filter(i => pagStatus(i) === 'inativo');
 /* ===== Cobrança por WhatsApp (link wa.me com mensagem pronta) ===== */
-function telWhats(a) {
-  for (const s of [a.pagadorContato, a.celular, a.responsavel]) {
+function telWhats(a, ordem) {
+  for (const s of (ordem || [a.pagadorContato, a.celular, a.responsavel])) {
     const all = String(s || '').replace(/\D/g, '');
     if ((all.length === 12 || all.length === 13) && all.startsWith('55')) return all;
     const m = String(s || '').match(/\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}/);
@@ -190,6 +190,12 @@ function msgCobranca(a, it, mk) {
     'Identificamos a mensalidade' + ref + ' de ' + monthLabel(mk) + ' (' + brl(it.valor) + ') ' + (atras ? 'em aberto, com vencimento em ' : 'com vencimento em ') + venc + '.' +
     (pix ? '\n\nPix: ' + pix : '') +
     '\n\nSe já pagou, é só desconsiderar e me enviar o comprovante. Obrigado!';
+}
+function linkParabens(a) {
+  const t = telWhats(a, [a.celular, a.responsavel, a.pagadorContato]); if (!t) return null;
+  const nome = String(a.nome || '').trim().split(/\s+/)[0];
+  const msg = 'Parabéns, ' + nome + '! 🎉🥊\n\nHoje é o seu dia! Toda a equipe do CT Gordex deseja muita saúde, energia e muitas conquistas dentro e fora do tatame. Conte sempre com a gente! 💪';
+  return 'https://wa.me/' + t + '?text=' + encodeURIComponent(msg);
 }
 function linkCobranca(a, it, mk) {
   const t = telWhats(a); if (!t) return null;

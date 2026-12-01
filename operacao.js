@@ -142,6 +142,7 @@ function abrirCobranca(mk, key) {
   const body = h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
     h('div', null, pagPill(pagStatus(it0)), ' ', h('span', { class: 'note' }, (it0.descricao || 'Mensalidade') + ' · ' + monthLabel(mk))),
     infoPag, a.celular ? h('div', { class: 'note' }, 'Celular: ' + fone(a.celular)) : null,
+    (['pago', 'isento', 'cancelado'].includes(it0.status) || pagStatus(it0) === 'inativo') ? null : (() => { const lk = linkCobranca(a, it0, mk); return lk ? h('div', null, h('a', { class: 'btn sm', href: lk, target: '_blank', rel: 'noopener' }, 'Cobrar no WhatsApp')) : h('div', { class: 'note' }, 'Sem celular para cobrar por WhatsApp'); })(),
     h('div', { class: 'grid2' }, fld('Valor da cobrança (R$)', valor), fld('Vencimento', venc)),
     h('fieldset', null, h('legend', null, 'Condição do aluno (bolsa, isenção ou desconto)'),
       h('div', { class: 'grid2' }, fld('Condição', cSel), fld('Desconto (%)', cPct), fld('Motivo', cMot, 'wide')),
